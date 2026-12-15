@@ -1,4 +1,4 @@
-name: Verify Real Host 72-Hour Trial
+name: Verify Real-Host 72-Hour SDK
 
 on:
   workflow_dispatch:
@@ -8,96 +8,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Checkout Trial Repo
-        uses: actions/checkout@v6
+      - name: Checkout Trial SDK
+        uses: actions/checkout@v4
 
-      - name: Compile and Test Static Library (Linux x86_64)
+      - name: Compile and Run Client Host Smoke Test (Linux x86_64)
         run: |
-          cat << 'EOF' > smoke_test.cpp
+          cat << 'EOF' > host_smoke_test.cpp
           #include "aegis.hpp"
           #include <iostream>
 
           int main() {
               Aegis engine;
               uint64_t token = engine.register_agent();
-              uint16_t flag = engine.log(token, 12345ULL, 100, 0, 15, 200);
-              std::cout << "Token: " << token << " | Flag: " << flag << std::endl;
+              uint16_t flag1 = engine.log(token, 12345ULL, 100, 1, 15, 200);
+              uint16_t flag2 = engine.log(token, 12346ULL, 120, 1, 12, 210);
+              std::cout << "[Host] Token: " << token
+                        << " | Flag 1: " << flag1
+                        << " | Flag 2: " << flag2 << std::endl;
               return 0;
           }
           EOF
-          g++ -std=c++17 -O3 smoke_test.cpp -I./include lib/libaegis_linux.a -lpthread -lrt -o smoke_test
-          ./smoke_test
-
-      - name: Test Standalone Daemon with SIGINT (Linux x86_64)
-        run: |
-          chmod +x bin/aegis_linux_trial
-          ./bin/aegis_linux_trial > daemon.log 2>&1 &
-          DAEMON_PID=$!
-          sleep 3
-          if kill -0 "$DAEMON_PID" 2>/dev/null; then
-            echo "Daemon running; sending SIGINT (Ctrl+C)..."
-            kill -INT "$DAEMON_PID"
-            sleep 2
-            if kill -0 "$DAEMON_PID" 2>/dev/null; then
-              echo "Daemon still active after SIGINT; sending SIGTERM..."
-              kill -TERM "$DAEMON_PID" || true
-            fi
-            wait "$DAEMON_PID" || true
-          else
-            if ! wait "$DAEMON_PID"; then
-              echo "=== Daemon Exited With Error ==="
-              cat daemon.log
-              exit 1
-            fi
-          fi
-          echo "=== Daemon Output ==="
-          cat daemon.log
+          g++ -std=c++17 -O3 host_smoke_test.cpp -I./include lib/libaegis_linux.a -lpthread -lrt -o host_smoke_test
+          ./host_smoke_test
+          ls -la
+          test -f aegis_session_report.txt
+          test -f aegis_ledger.bin
+          echo "=== aegis_session_report.txt (first 10 lines) ==="
+          head -n 10 aegis_session_report.txt
 
   test-mac:
     runs-on: macos-15
     timeout-minutes: 3
     steps:
-      - name: Checkout Trial Repo
-        uses: actions/checkout@v6
+      - name: Checkout Trial SDK
+        uses: actions/checkout@v4
 
-      - name: Compile and Test Static Library (macOS arm64)
+      - name: Compile and Run Client Host Smoke Test (macOS arm64)
         run: |
-          cat << 'EOF' > smoke_test.cpp
+          cat << 'EOF' > host_smoke_test.cpp
           #include "aegis.hpp"
           #include <iostream>
 
           int main() {
               Aegis engine;
               uint64_t token = engine.register_agent();
-              uint16_t flag = engine.log(token, 12345ULL, 100, 0, 15, 200);
-              std::cout << "Token: " << token << " | Flag: " << flag << std::endl;
+              uint16_t flag1 = engine.log(token, 12345ULL, 100, 1, 15, 200);
+              uint16_t flag2 = engine.log(token, 12346ULL, 120, 1, 12, 210);
+              std::cout << "[Host] Token: " << token
+                        << " | Flag 1: " << flag1
+                        << " | Flag 2: " << flag2 << std::endl;
               return 0;
           }
           EOF
-          clang++ -std=c++17 -O3 smoke_test.cpp -I./include lib/libaegis_mac.a -o smoke_test
-          ./smoke_test
-
-      - name: Test Standalone Daemon with SIGINT (macOS arm64)
-        run: |
-          chmod +x bin/aegis_mac_trial
-          ./bin/aegis_mac_trial > daemon.log 2>&1 &
-          DAEMON_PID=$!
-          sleep 3
-          if kill -0 "$DAEMON_PID" 2>/dev/null; then
-            echo "Daemon running; sending SIGINT (Ctrl+C)..."
-            kill -INT "$DAEMON_PID"
-            sleep 2
-            if kill -0 "$DAEMON_PID" 2>/dev/null; then
-              echo "Daemon still active after SIGINT; sending SIGTERM..."
-              kill -TERM "$DAEMON_PID" || true
-            fi
-            wait "$DAEMON_PID" || true
-          else
-            if ! wait "$DAEMON_PID"; then
-              echo "=== Daemon Exited With Error ==="
-              cat daemon.log
-              exit 1
-            fi
-          fi
-          echo "=== Daemon Output ==="
-          cat daemon.log
+          clang++ -std=c++17 -O3 host_smoke_test.cpp -I./include lib/libaegis_mac.a -o host_smoke_test
+          ./host_smoke_test
+          ls -la
+          test -f aegis_session_report.txt
+          test -f aegis_ledger.bin
+          echo "=== aegis_session_report.txt (first 10 lines) ==="
+          head -n 10 aegis_session_report.txt
