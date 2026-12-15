@@ -49,3 +49,71 @@ int main() {
     // 4. Graceful exit via C++ RAII: ~Aegis() flushes aegis_session_report.txt & aegis_ledger.bin
     return 0;
 }
+```
+
+---
+
+## Compile & Link With Your Host
+
+**Linux (`x86_64`):**
+
+```bash
+g++ -std=c++17 -O3 your_host.cpp -I./include lib/libaegis_linux.a -lpthread -lrt -o your_host_app
+```
+
+**macOS (`arm64` / Apple Silicon):**
+
+```bash
+clang++ -std=c++17 -O3 your_host.cpp -I./include lib/libaegis_mac.a -o your_host_app
+```
+
+---
+
+## Forensic Output & Shutdown
+
+When your host process exits cleanly, the `Aegis` destructor (`~Aegis()`) automatically halts ingestion, joins background observer threads, and flushes all buffered telemetry into your working directory:
+
+* `aegis_session_report.txt` — Human-readable forensic audit log with millisecond timestamps and anomaly bitmasks.
+* `aegis_ledger.bin` — Raw binary telemetry ledger.
+
+---
+
+## Diagnostic Legend (Anomaly Flags)
+
+Each call to `engine.log(...)` and each line in `aegis_session_report.txt` returns a bitmask flag identifying the exact invariant triggered:
+
+| Bitmask | Flag | Description |
+| :--- | :--- | :--- |
+| `0` | `STATUS_HEALTHY` | Normal operation |
+| `1` | `LOOP_UNRESOLVED_TRAP` | Agent repeating exact actions or permuted arguments |
+| `2` | `COGNITIVE_STALL` | Agent stuck in text-generation / apology spiral |
+| `4` | `VELOCITY_SPIKE` | Actions occurring faster than physical I/O limits |
+| `8` | `APP_IDLE_STALL` | Dead air, timeouts, or API 429 rate limits |
+| `16` | `CONTEXT_HEMORRHAGE` | Sudden massive spike or drop in prompt tokens |
+| `32` | `ACTION_THRASHING` | Agent bouncing between two states (A-B-A) |
+| `64` | `ZOMBIE_STREAK` | Consecutive standard application errors |
+| `128` | `PHANTOM_STRIKEOUT` | Hallucinated tools or out-of-order execution |
+| `256` | `SLOW_BOIL_CREEP` | Derivative token waste over time |
+| `512` | `READ_ONLY_SPIRAL` | Endless reading/researching without action |
+| `1024` | `SWARM_DEADLOCK` | Multi-agent infinite ping-pong loop |
+| `2048` | `PAYLOAD_FLOOD` | Sudden massive data ingestion/output spike |
+
+---
+
+## Evaluation Terms & Commercial Licensing
+
+* **72-Hour Time Lock:** The static libraries in `lib/` contain the full industrial feature set but permanently halt execution **72 hours** after their compilation timestamp.
+* **Extended Evaluations:** Up to three (3) free 72-hour evaluation builds are available for technical verification. Subsequent 72-hour evaluation builds (4th evaluation onward) are invoiced at **$2,000 USD** per build.
+* **Industrial Production License:** Non-time-locked industrial binaries and out-of-process POSIX shared-memory daemon deployments are delivered under formal commercial NDA and licensing agreement.
+
+**Contact:**
+* **Email:** minakshi@pagmadimensions.com
+* **Web:** pagmadimensions.com
+
+---
+
+## License
+
+**Proprietary and Confidential | Copyright (c) 2026 PAGMA Dimensions Private Limited. All Rights Reserved.**
+
+This repository and its contents are strictly proprietary. Unauthorized copying, modification, distribution, reverse engineering, or production execution of this software, via any medium, is strictly prohibited without an explicit commercial license agreement.
